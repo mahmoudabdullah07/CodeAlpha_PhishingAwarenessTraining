@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Interactive, defensive phishing-awareness training created by Mahmoud Abdullah for the CodeAlpha Cyber Security Internship.">
+    <meta name="theme-color" content="#0b1f2a">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <title>Signal Check | Phishing Awareness Training</title>
+    <link rel="stylesheet" href="css/styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to training content</a>
+
+    <header class="site-header" data-site-header>
+      <div class="header-shell">
+        <a class="brand" href="#home" aria-label="Signal Check home">
+          <span class="brand-mark" aria-hidden="true">SC</span>
+          <span>
+            <strong>Signal Check</strong>
+            <small>Defensive awareness lab</small>
+          </span>
+        </a>
+
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation">
+          <span aria-hidden="true">Menu</span>
+          <span class="menu-lines" aria-hidden="true"></span>
+        </button>
+
+        <nav id="primary-navigation" class="primary-navigation" aria-label="Primary navigation">
+          <a href="#what-is-phishing">Learn</a>
+          <a href="#red-flags">Inspect</a>
+          <a href="#realistic-examples">Examples</a>
+          <a href="#prevention-checklist">Prevent</a>
+          <a href="#interactive-quiz" class="nav-quiz">Take the quiz</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section id="home" class="hero section-dark" aria-labelledby="hero-title">
+        <div class="hero-grid section-shell">
+          <div class="hero-copy">
+            <p class="eyebrow"><span>Field guide 01</span> Human-layer security</p>
+            <h1 id="hero-title">Pause the pressure.<br><em>Trace the signal.</em></h1>
+            <p class="hero-lede">Phishing works by rushing people past the details. This interactive training turns those details into a repeatable habit: pause, inspect, verify, report.</p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="#what-is-phishing">Start the training</a>
+              <a class="button button-quiet" href="#spot-the-phish">Try a scenario</a>
+            </div>
+            <dl class="project-meta" aria-label="Project details">
+              <div>
+                <dt>Created by</dt>
+                <dd>Mahmoud Abdullah</dd>
+              </div>
+              <div>
+                <dt>Internship</dt>
+                <dd>CodeAlpha Cyber Security</dd>
+              </div>
+              <div>
+                <dt>Format</dt>
+                <dd>Self-paced awareness lab</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="signal-console" aria-labelledby="signal-console-title">
+            <div class="console-topline">
+              <div>
+                <p class="console-kicker">Fictional message inspection</p>
+                <h2 id="signal-console-title">Evidence trace</h2>
+              </div>
+              <span class="status-chip">Simulation</span>
+            </div>
+
+            <div class="message-sample">
+              <div class="message-row" data-evidence="sender">
+                <span>From</span>
+                <strong>Accounts Team &lt;notice@account-verify.example&gt;</strong>
+              </div>
+              <div class="message-row" data-evidence="request">
+                <span>Subject</span>
+                <strong>FINAL NOTICE — mailbox closes today</strong>
+              </div>
+              <p>We detected a problem. Confirm your mailbox immediately at the secure page below.</p>
+              <div class="fake-link" data-evidence="url">northstar.example.<strong>account-verify.example</strong></div>
+            </div>
+
+            <div class="evidence-controls" aria-label="Inspect fictional message evidence">
+              <button type="button" data-signal="sender" data-message="The display name says Accounts Team, but the full sender domain is account-verify.example.">Sender</button>
+              <button type="button" data-signal="request" data-message="The threat of immediate mailbox closure creates urgency and fear.">Pressure</button>
+              <button type="button" data-signal="url" data-message="The true domain is account-verify.example. Words placed before it do not make it a Northstar site.">Domain</button>
+            </div>
+            <p class="console-status" aria-live="polite" data-signal-status>Select an evidence label to inspect the message.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="what-is-phishing" class="section section-light" aria-labelledby="what-title">
+        <div class="section-shell split-intro">
+          <div>
+            <p class="eyebrow"><span>Understand</span> The attack pattern</p>
+            <h2 id="what-title">What is phishing?</h2>
+          </div>
+          <div class="intro-copy">
+            <p class="lead">Phishing is a deceptive attempt to persuade someone to reveal information, send money, install software, or take another unsafe action.</p>
+            <p>It is a form of <strong>social engineering</strong>: the attacker targets human judgment rather than relying only on a technical vulnerability. Messages can arrive through email, text, phone calls, social media, QR codes, or websites.</p>
+            <aside class="defensive-note" aria-label="Defensive reminder">
+              <span aria-hidden="true">01</span>
+              <p><strong>The safest first move is often no move at all.</strong> Stop, examine the context, and verify independently before acting.</p>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <section id="types-of-phishing" class="section section-paper" aria-labelledby="types-title">
+        <div class="section-shell">
+          <div class="section-heading">
+            <p class="eyebrow"><span>Recognize</span> Six common forms</p>
+            <h2 id="types-title">Phishing changes its channel, not its goal.</h2>
+            <p>Different formats use the same core idea: borrow trust, apply pressure, and prompt an unsafe response.</p>
+          </div>
+
+          <div class="type-grid">
+            <article class="type-card">
+              <span class="type-code">EML</span>
+              <h3>Email phishing</h3>
+              <p>Broad messages imitate familiar services or teams and push links, attachments, payments, or data requests.</p>
+            </article>
+            <article class="type-card">
+              <span class="type-code">SPR</span>
+              <h3>Spear phishing</h3>
+              <p>Targeted messages use researched names, roles, projects, or relationships to appear unusually relevant.</p>
+            </article>
+            <article class="type-card">
+              <span class="type-code">SMS</span>
+              <h3>Smishing</h3>
+              <p>SMS or chat messages exploit small screens, shortened previews, and quick reactions to suspicious links.</p>
+            </article>
+            <article class="type-card">
+              <span class="type-code">VOC</span>
+              <h3>Vishing</h3>
+              <p>Voice calls use confidence, caller-ID spoofing, or fabricated emergencies to request secrets or actions.</p>
+            </article>
+            <article class="type-card">
+              <span class="type-code">BEC</span>
+              <h3>Business email compromise</h3>
+              <p>Attackers impersonate or compromise executives, vendors, or colleagues to redirect money or sensitive data.</p>
+            </article>
+            <article class="type-card">
+              <span class="type-code">WEB</span>
+              <h3>Fake login websites</h3>
+              <p>Look-alike pages copy familiar layouts to capture passwords, payment data, or multifactor authentication codes.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="red-flags" class="section section-dark signal-section" aria-labelledby="flags-title">
+        <div class="section-shell">
+          <div class="section-heading heading-on-dark">
+            <p class="eyebrow"><span>Inspect</span> Read the evidence</p>
+            <h2 id="flags-title">Seven checks before you trust a message</h2>
+            <p>No single clue proves phishing. Several clues together should make you stop and verify.</p>
+          </div>
+
+          <ol class="inspection-list">
+            <li>
+              <span class="inspection-number">01</span>
+              <div><h3>Expand the sender address</h3><p>Ignore the display name at first. Check the full address, spelling, and domain against a trusted contact record.</p></div>
+            </li>
+            <li>
+              <span class="inspection-number">02</span>
+              <div><h3>Read the domain name carefully</h3><p>Look for added words, swapped letters, misleading subdomains, or an unrelated registered domain.</p></div>
+            </li>
+            <li>
+              <span class="inspection-number">03</span>
+              <div><h3>Preview the real URL</h3><p>On desktop, hover without clicking. On touch devices, use a safe preview if available. When uncertain, do not open it.</p></div>
+            </li>
+            <li>
+              <span class="inspection-number">04</span>
+              <div><h3>Notice language quality</h3><p>Unexpected tone, unusual greetings, spelling errors, grammar problems, or vocabulary unlike the sender can be clues.</p></div>
+            </li>
+            <li>
+              <span class="inspection-number">05</span>
+              <div><h3>Treat attachments as untrusted</h3><p>Unexpected archives, documents, disk images, and executables may be dangerous—even when the filename looks ordinary.</p></div>
+            </li>
+            <li>
+              <span class="inspection-number">06</span>
+              <div><h3>Challenge urgent requests</h3><p>Deadlines, secrecy, threats, unusual payments, gift cards, and sudden account problems deserve independent verification.</p></div>
+            </li>
+            <li>
+              <span class="inspection-number">07</span>
+              <div><h3>Question unfamiliar login pages</h3><p>A sign-in page reached from a message is higher risk. Close it and use a known bookmark or type the trusted address yourself.</p></div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="fake-website-detection" class="section section-light" aria-labelledby="website-title">
+        <div class="section-shell">
+          <div class="section-heading">
+            <p class="eyebrow"><span>Decode</span> Fake website detection</p>
+            <h2 id="website-title">A polished page can still have the wrong address.</h2>
+            <p>Logos and layouts are easy to copy. The address bar provides stronger evidence.</p>
+          </div>
+
+          <div class="domain-lab">
+            <article class="domain-card domain-expected">
+              <p class="domain-label">Expected fictional address</p>
+              <code>https://accounts.<strong>northstar.example</strong>/signin</code>
+              <p>The service name is a subdomain. The organization’s fictional domain is <strong>northstar.example</strong>.</p>
+            </article>
+            <article class="domain-card domain-warning">
+              <p class="domain-label">Deceptive fictional address</p>
+              <code>https://northstar.example.<strong>verify-login.example</strong>/session</code>
+              <p>The important domain is <strong>verify-login.example</strong>. “northstar.example” is only placed before it.</p>
+            </article>
+          </div>
+
+          <div class="website-checks">
+            <article>
+              <h3>Inspect before entering anything</h3>
+              <ul class="check-list">
+                <li>Compare the exact domain with a trusted bookmark or official documentation.</li>
+                <li>Look for misspellings, extra hyphens, unrelated words, and confusing subdomains.</li>
+                <li>Be cautious when a page requests passwords, recovery codes, payment data, or downloads.</li>
+                <li>Use a password manager; failure to autofill can warn that the domain does not match.</li>
+              </ul>
+            </article>
+            <aside class="https-card">
+              <span class="padlock" aria-hidden="true">TLS</span>
+              <div>
+                <h3>HTTPS is not a trust badge</h3>
+                <p>HTTPS means the connection is encrypted. It does <strong>not</strong> prove the site is honest, safe, or operated by the organization it claims to represent.</p>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <section id="social-engineering" class="section section-paper" aria-labelledby="social-title">
+        <div class="section-shell">
+          <div class="section-heading">
+            <p class="eyebrow"><span>Interpret</span> Emotional triggers</p>
+            <h2 id="social-title">Notice what the message wants you to feel.</h2>
+            <p>Emotion is not evidence. Naming the tactic creates enough distance to make a safer decision.</p>
+          </div>
+
+          <div class="tactic-grid">
+            <article><span>Clock</span><h3>Urgency</h3><p>“Act now” compresses decision time and discourages verification.</p></article>
+            <article><span>Alarm</span><h3>Fear</h3><p>Threats of loss, punishment, or account closure trigger fast reactions.</p></article>
+            <article><span>Rank</span><h3>Authority</h3><p>A claimed manager, official, or technician pressures people to obey.</p></article>
+            <article><span>Gap</span><h3>Curiosity</h3><p>Unexpected photos, files, news, or secrets invite a risky click.</p></article>
+            <article><span>Prize</span><h3>Rewards</h3><p>Refunds, jobs, gifts, and wins make an unlikely offer feel urgent.</p></article>
+            <article><span>Mask</span><h3>Impersonation</h3><p>Copied names, voices, branding, and writing styles borrow someone else’s trust.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section id="realistic-examples" class="section section-light" aria-labelledby="examples-title">
+        <div class="section-shell">
+          <div class="section-heading">
+            <p class="eyebrow"><span>Practice</span> Realistic fictional examples</p>
+            <h2 id="examples-title">Move from suspicion to a safe next step.</h2>
+            <p>Every organization and address below is invented for training. None of the examples link to a login or collect information.</p>
+          </div>
+
+          <div class="example-strip" aria-label="Example analysis patterns">
+            <article>
+              <p class="example-channel">Email</p>
+              <h3>Shared document lure</h3>
+              <p>“Mahmoud, review the confidential evaluation before 4:00.” The context feels personal, but the sender domain is unrelated.</p>
+              <p class="safe-move"><strong>Safe move:</strong> ask the evaluator through a known contact method.</p>
+            </article>
+            <article>
+              <p class="example-channel">Text</p>
+              <h3>Delivery fee</h3>
+              <p>“Your parcel is held. Pay EGP 12 now.” The unexpected fee and shortened link encourage a quick tap.</p>
+              <p class="safe-move"><strong>Safe move:</strong> check the courier’s known app or typed address.</p>
+            </article>
+            <article>
+              <p class="example-channel">Call</p>
+              <h3>Support code request</h3>
+              <p>A caller knows your name and asks for an MFA code to “stop an attack.” That code may approve the attacker’s login.</p>
+              <p class="safe-move"><strong>Safe move:</strong> end the call and contact support independently.</p>
+            </article>
+          </div>
+
+          <section id="spot-the-phish" class="spot-lab" aria-labelledby="spot-title">
+            <div class="spot-heading">
+              <div>
+                <p class="eyebrow"><span>Exercise</span> Spot the Phish</p>
+                <h3 id="spot-title">Classify four message signals</h3>
+              </div>
+              <div class="spot-score" aria-live="polite" data-spot-score>0 of 4 reviewed</div>
+            </div>
+
+            <div class="scenario-list">
+              <article class="scenario-card" data-scenario-id="internship-file" data-correct-answer="phish">
+                <div class="scenario-meta"><span>Email</span><span>Fictional</span></div>
+                <p class="scenario-sender">From: Internship Desk &lt;review@codealpha-projects.example&gt;</p>
+                <h4>Final score sheet — private</h4>
+                <p>Open <strong>Score_Sheet.html</strong> and sign in before 15:00 or your submission will be removed.</p>
+                <div class="scenario-actions" role="group" aria-label="Classify final score sheet email">
+                  <button type="button" data-spot-choice="routine">Routine</button>
+                  <button type="button" data-spot-choice="verify">Verify first</button>
+                  <button type="button" data-spot-choice="phish">Likely phishing</button>
+                </div>
+                <p class="scenario-feedback" aria-live="polite"></p>
+                <div class="scenario-reveal" hidden><strong>Evidence:</strong> threat, deadline, unexpected HTML attachment, and login request. Report it without opening the file.</div>
+              </article>
+
+              <article class="scenario-card" data-scenario-id="parcel-text" data-correct-answer="phish">
+                <div class="scenario-meta"><span>Text</span><span>Fictional</span></div>
+                <p class="scenario-sender">Sender: +20 000 000 0000</p>
+                <h4>Parcel delivery paused</h4>
+                <p>Pay a small redelivery charge at <strong>parcel-release.example</strong> within 30 minutes.</p>
+                <div class="scenario-actions" role="group" aria-label="Classify parcel delivery text">
+                  <button type="button" data-spot-choice="routine">Routine</button>
+                  <button type="button" data-spot-choice="verify">Verify first</button>
+                  <button type="button" data-spot-choice="phish">Likely phishing</button>
+                </div>
+                <p class="scenario-feedback" aria-live="polite"></p>
+                <div class="scenario-reveal" hidden><strong>Evidence:</strong> unexpected fee, unknown sender, unfamiliar domain, and artificial deadline. Do not use the link.</div>
+              </article>
+
+              <article class="scenario-card" data-scenario-id="manager-call" data-correct-answer="verify">
+                <div class="scenario-meta"><span>Call</span><span>Fictional</span></div>
+                <p class="scenario-sender">Caller ID: “Project Manager”</p>
+                <h4>Urgent file request</h4>
+                <p>The caller asks you to send an unpublished report to a new personal email address.</p>
+                <div class="scenario-actions" role="group" aria-label="Classify project manager call">
+                  <button type="button" data-spot-choice="routine">Routine</button>
+                  <button type="button" data-spot-choice="verify">Verify first</button>
+                  <button type="button" data-spot-choice="phish">Likely phishing</button>
+                </div>
+                <p class="scenario-feedback" aria-live="polite"></p>
+                <div class="scenario-reveal" hidden><strong>Evidence:</strong> caller ID can be spoofed and the destination is unusual. End the call and verify through a known channel.</div>
+              </article>
+
+              <article class="scenario-card" data-scenario-id="planned-maintenance" data-correct-answer="routine">
+                <div class="scenario-meta"><span>Internal notice</span><span>Fictional</span></div>
+                <p class="scenario-sender">Posted in the already-bookmarked Northstar training portal</p>
+                <h4>Planned maintenance</h4>
+                <p>The portal will be read-only Saturday. No link, download, login, payment, or response is requested.</p>
+                <div class="scenario-actions" role="group" aria-label="Classify planned maintenance notice">
+                  <button type="button" data-spot-choice="routine">Routine</button>
+                  <button type="button" data-spot-choice="verify">Verify first</button>
+                  <button type="button" data-spot-choice="phish">Likely phishing</button>
+                </div>
+                <p class="scenario-feedback" aria-live="polite"></p>
+                <div class="scenario-reveal" hidden><strong>Evidence:</strong> it appears inside the known portal, matches a routine notice, and requests no risky action. Stay alert if the request changes.</div>
+              </article>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="prevention-checklist" class="section section-paper" aria-labelledby="prevention-title">
+        <div class="section-shell prevention-layout">
+          <div class="prevention-copy">
+            <p class="eyebrow"><span>Harden</span> Prevention checklist</p>
+            <h2 id="prevention-title">Build habits that survive a convincing message.</h2>
+            <p>Mark each action as you review it. This practice checklist stays on this page and is not sent or saved.</p>
+            <div class="check-progress" aria-live="polite">
+              <span data-checklist-count>0 of 6 reviewed</span>
+              <div class="meter" aria-hidden="true"><span data-checklist-meter></span></div>
+            </div>
+          </div>
+
+          <div class="prevention-items">
+            <label><input type="checkbox" data-prevention-check><span><strong>Do not click suspicious links.</strong> Navigate from a trusted bookmark or type a known address.</span></label>
+            <label><input type="checkbox" data-prevention-check><span><strong>Verify through another channel.</strong> Start a fresh call, chat, or in-person conversation.</span></label>
+            <label><input type="checkbox" data-prevention-check><span><strong>Use MFA.</strong> Prefer authenticator apps or security keys, and reject unexpected prompts.</span></label>
+            <label><input type="checkbox" data-prevention-check><span><strong>Use a password manager.</strong> Create unique passwords and notice when autofill refuses an unfamiliar domain.</span></label>
+            <label><input type="checkbox" data-prevention-check><span><strong>Report suspicious messages.</strong> Early reporting can protect everyone else.</span></label>
+            <label><input type="checkbox" data-prevention-check><span><strong>Keep devices updated.</strong> Install security updates for the operating system, browser, and apps.</span></label>
+          </div>
+        </div>
+      </section>
+
+      <section id="interactive-quiz" class="section section-dark quiz-section" aria-labelledby="quiz-title">
+        <div class="section-shell">
+          <div class="section-heading heading-on-dark">
+            <p class="eyebrow"><span>Assess</span> Interactive quiz</p>
+            <h2 id="quiz-title">Can you choose the safer response?</h2>
+            <p>Fourteen questions test recognition, inspection, verification, and reporting. Your quiz progress is stored only in this browser’s localStorage.</p>
+          </div>
+
+          <div class="quiz-shell">
+            <div class="quiz-panel" data-quiz-panel>
+              <div class="quiz-progress-row">
+                <p data-question-position>Question 1 of 14</p>
+                <p data-answer-progress>0% answered</p>
+              </div>
+              <progress data-quiz-progress value="0" max="14">0 of 14 answered</progress>
+
+              <fieldset class="quiz-fieldset">
+                <legend data-quiz-question>Loading question…</legend>
+                <div class="quiz-options" data-quiz-options></div>
+              </fieldset>
+
+              <p class="quiz-status" aria-live="polite" data-quiz-status>Select one answer to continue.</p>
+              <div class="quiz-actions">
+                <button class="button button-quiet" type="button" data-quiz-previous>Previous</button>
+                <button class="button button-primary" type="button" data-quiz-next disabled>Next question</button>
+              </div>
+            </div>
+
+            <div class="quiz-results" data-quiz-results hidden>
+              <div class="result-hero">
+                <p class="eyebrow"><span>Complete</span> Training result</p>
+                <h3 data-result-heading>Quiz complete</h3>
+                <p class="result-score" data-result-score></p>
+                <p data-result-message></p>
+                <div class="result-actions">
+                  <button class="button button-primary" type="button" data-print-summary>Print completion summary</button>
+                  <button class="button button-quiet" type="button" data-quiz-retry>Retry quiz</button>
+                </div>
+              </div>
+
+              <div class="completion-summary" data-completion-summary>
+                <p class="summary-label">Printable completion summary</p>
+                <h3>Phishing Awareness Training</h3>
+                <dl>
+                  <div><dt>Learner / author</dt><dd>Mahmoud Abdullah</dd></div>
+                  <div><dt>Project</dt><dd>CodeAlpha Cyber Security Internship</dd></div>
+                  <div><dt>Score</dt><dd data-summary-score></dd></div>
+                  <div><dt>Completed</dt><dd data-summary-date></dd></div>
+                </dl>
+                <p class="certification-note"><strong>Training record only:</strong> this summary is not an official certification, credential, or accreditation.</p>
+              </div>
+
+              <div class="answer-review" aria-labelledby="review-title">
+                <h3 id="review-title">Answer review</h3>
+                <div data-answer-review></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="resources-reporting" class="section section-light" aria-labelledby="resources-title">
+        <div class="section-shell resource-layout">
+          <div>
+            <p class="eyebrow"><span>Respond</span> Resources and reporting</p>
+            <h2 id="resources-title">Report early. Recover methodically.</h2>
+            <p class="lead">If a message targets a workplace or school, use its established report-phishing button, security team, or help-desk process first.</p>
+          </div>
+
+          <div class="response-steps">
+            <article><span>1</span><div><h3>Do not interact further</h3><p>Avoid replying, opening attachments, using links, or calling numbers inside the suspicious message.</p></div></article>
+            <article><span>2</span><div><h3>Preserve and report</h3><p>Use the approved reporting channel. Follow local guidance before deleting the message.</p></div></article>
+            <article><span>3</span><div><h3>If you already acted</h3><p>Disconnect only if instructed, contact support immediately, change affected passwords from a trusted device, and review MFA sessions.</p></div></article>
+          </div>
+
+          <div class="resource-links" aria-label="Authoritative external resources">
+            <a href="https://www.cisa.gov/secure-our-world" target="_blank" rel="noopener noreferrer">
+              <span>CISA</span><strong>Secure Our World</strong><small>Phishing, passwords, MFA, and updates</small>
+            </a>
+            <a href="https://consumer.ftc.gov/articles/how-recognize-avoid-phishing-scams" target="_blank" rel="noopener noreferrer">
+              <span>FTC</span><strong>Recognize and avoid phishing</strong><small>Practical recognition and response guidance</small>
+            </a>
+            <a href="https://reportfraud.ftc.gov/" target="_blank" rel="noopener noreferrer">
+              <span>FTC</span><strong>ReportFraud</strong><small>United States fraud reporting resource</small>
+            </a>
+          </div>
+          <p class="resource-scope">These external resources are educational. Follow the laws and reporting procedures that apply in your country and organization.</p>
+        </div>
+      </section>
+
+      <section id="about-project" class="section section-paper" aria-labelledby="about-title">
+        <div class="section-shell about-grid">
+          <div>
+            <p class="eyebrow"><span>About</span> Project context</p>
+            <h2 id="about-title">A defensive learning project by Mahmoud Abdullah.</h2>
+          </div>
+          <div>
+            <p>This module was created for the <strong>CodeAlpha Cyber Security Internship</strong> as a practical phishing-awareness project. It uses semantic HTML, responsive CSS, and vanilla JavaScript, with no external UI framework.</p>
+            <p>All names, organizations, domains, messages, and scenarios used in the training examples are fictional. The project does not reproduce a real login page, collect credentials, create malicious links, or enable impersonation.</p>
+            <div class="ethics-statement">
+              <h3>Ethical use</h3>
+              <p>Use this material to improve recognition, reporting, and safer decision-making. Do not adapt it to deceive people or imitate real organizations.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="section-shell footer-grid">
+        <div>
+          <a class="brand footer-brand" href="#home">
+            <span class="brand-mark" aria-hidden="true">SC</span>
+            <span><strong>Signal Check</strong><small>Phishing awareness training</small></span>
+          </a>
+          <p>Created by Mahmoud Abdullah for the CodeAlpha Cyber Security Internship.</p>
+        </div>
+        <nav aria-label="Training sections">
+          <a href="#home">Home</a>
+          <a href="#what-is-phishing">What Is Phishing?</a>
+          <a href="#types-of-phishing">Types of Phishing</a>
+          <a href="#red-flags">Red Flags</a>
+          <a href="#fake-website-detection">Fake Website Detection</a>
+          <a href="#social-engineering">Social Engineering</a>
+          <a href="#realistic-examples">Realistic Examples</a>
+          <a href="#prevention-checklist">Prevention Checklist</a>
+          <a href="#interactive-quiz">Interactive Quiz</a>
+          <a href="#resources-reporting">Resources and Reporting</a>
+          <a href="#about-project">About the Project</a>
+        </nav>
+      </div>
+      <div class="footer-base section-shell">
+        <p>Educational and defensive use only.</p>
+        <a href="#home">Back to top</a>
+      </div>
+    </footer>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>

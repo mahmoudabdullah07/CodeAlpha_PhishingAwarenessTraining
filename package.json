@@ -1,0 +1,13 @@
+{
+  "name": "phishing-awareness-training",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive defensive phishing-awareness training for the CodeAlpha Cyber Security Internship.",
+  "scripts": {
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=80 --test-coverage-include=js/quiz.js --test-coverage-include=js/quiz-data.js",
+    "check:syntax": "node --check js/quiz-data.js && node --check js/quiz.js && node --check js/app.js",
+    "test:browser": "node tests/browser-smoke.mjs"
+  }
+}
