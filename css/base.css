@@ -10,7 +10,14 @@
   --white: #ffffff;
   --text: #172930;
   --text-soft: #53676f;
+  --text-muted-dark: #a9c1c5;
   --border: #c7d5d2;
+  --border-success: #72aa9c;
+  --border-warning: #d39389;
+  --surface-success: #edf8f4;
+  --surface-warning: #fff0e9;
+  --surface-caution: #fff5e8;
+  --surface-trace: #fff1df;
   --success: #1d6f5f;
   --shadow: 0 20px 50px rgb(11 31 42 / 12%);
   --radius-small: 0.45rem;
@@ -188,6 +195,7 @@ strong {
   padding-inline: 0.55rem;
   border: 1px solid currentcolor;
   border-radius: 999px;
+  white-space: nowrap;
 }
 
 .lead,
@@ -582,7 +590,7 @@ strong {
 
 .message-row.is-traced,
 .fake-link.is-traced {
-  background: #fff1df;
+  background: var(--surface-trace);
   box-shadow: inset 4px 0 0 var(--alert);
 }
 

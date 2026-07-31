@@ -1,6 +1,5 @@
 import { QUIZ_QUESTIONS } from "./quiz-data.js";
 import {
-  clearQuizProgress,
   createEmptyProgress,
   evaluateQuiz,
   getProgressPercent,
@@ -126,6 +125,7 @@ function initializeSpotExercise() {
     const reveal = card.querySelector(".scenario-reveal");
 
     for (const button of actionButtons) {
+      button.setAttribute("aria-pressed", "false");
       button.addEventListener("click", () => {
         const scenarioId = card.dataset.scenarioId;
         const isCorrect = button.dataset.spotChoice === card.dataset.correctAnswer;
@@ -134,16 +134,19 @@ function initializeSpotExercise() {
 
         card.classList.toggle("is-correct", isCorrect);
         card.classList.toggle("is-incorrect", !isCorrect);
-        button.classList.add("is-selected");
-
         for (const actionButton of actionButtons) {
+          const isSelected = actionButton === button;
+          actionButton.classList.toggle("is-selected", isSelected);
+          actionButton.setAttribute("aria-pressed", String(isSelected));
           actionButton.disabled = true;
         }
 
         if (feedback) {
-          feedback.textContent = isCorrect
+          const selection = button.textContent.trim();
+          const resultMessage = isCorrect
             ? "Good classification. Review the evidence below."
             : "Not quite. Review the evidence and choose the safer response next time.";
+          feedback.textContent = `Selected: ${selection}. ${resultMessage}`;
         }
 
         if (reveal instanceof HTMLElement) {
@@ -254,16 +257,21 @@ function initializeQuiz() {
     return saveQuizProgress(storage, quizProgress);
   }
 
-  function renderQuestion(shouldFocus = false) {
-    const question = QUIZ_QUESTIONS[quizProgress.currentIndex];
-    const savedAnswer = quizProgress.answers[question.id];
+  function renderQuizProgress() {
     const answeredCount = Object.keys(quizProgress.answers).length;
     const percentage = getProgressPercent(answeredCount, QUIZ_QUESTIONS.length);
 
-    questionPosition.textContent = `Question ${quizProgress.currentIndex + 1} of ${QUIZ_QUESTIONS.length}`;
     answerProgress.textContent = `${percentage}% answered`;
     progressBar.value = answeredCount;
     progressBar.textContent = `${answeredCount} of ${QUIZ_QUESTIONS.length} answered`;
+  }
+
+  function renderQuestion(shouldFocus = false) {
+    const question = QUIZ_QUESTIONS[quizProgress.currentIndex];
+    const savedAnswer = quizProgress.answers[question.id];
+
+    questionPosition.textContent = `Question ${quizProgress.currentIndex + 1} of ${QUIZ_QUESTIONS.length}`;
+    renderQuizProgress();
     questionLegend.textContent = question.prompt;
     optionsContainer.replaceChildren();
 
@@ -293,11 +301,7 @@ function initializeQuiz() {
           ? "Answer selected. Progress saved in this browser."
           : "Answer selected. Browser storage is unavailable, so progress is kept only for this visit.";
 
-        const newAnsweredCount = Object.keys(quizProgress.answers).length;
-        const newPercentage = getProgressPercent(newAnsweredCount, QUIZ_QUESTIONS.length);
-        progressBar.value = newAnsweredCount;
-        progressBar.textContent = `${newAnsweredCount} of ${QUIZ_QUESTIONS.length} answered`;
-        answerProgress.textContent = `${newPercentage}% answered`;
+        renderQuizProgress();
       });
 
       label.append(input, labelText);
@@ -318,7 +322,15 @@ function initializeQuiz() {
     }
   }
 
-  function showResults() {
+  function showResults({ persistCompletion = true, shouldFocus = true } = {}) {
+    if (persistCompletion) {
+      saveProgress({
+        ...quizProgress,
+        currentIndex: QUIZ_QUESTIONS.length - 1,
+        completed: true,
+      });
+    }
+
     const evaluation = evaluateQuiz(QUIZ_QUESTIONS, quizProgress.answers);
     const completedDate = new Intl.DateTimeFormat("en", {
       dateStyle: "long",
@@ -326,6 +338,7 @@ function initializeQuiz() {
 
     panel.hidden = true;
     results.hidden = false;
+    document.body.classList.add("quiz-complete");
     resultHeading.textContent = evaluation.percentage >= 80
       ? "Strong defensive instincts"
       : "Review the evidence and try again";
@@ -338,7 +351,22 @@ function initializeQuiz() {
     answerReview.replaceChildren(
       ...evaluation.review.map((reviewItem, index) => createReviewCard(reviewItem, index)),
     );
-    resultHeading.focus();
+    if (shouldFocus) {
+      resultHeading.focus();
+    }
+  }
+
+  function resetQuiz() {
+    saveProgress(createEmptyProgress());
+    document.body.classList.remove("quiz-complete");
+    results.hidden = true;
+    panel.hidden = false;
+    resultScore.textContent = "";
+    resultMessage.textContent = "";
+    summaryScore.textContent = "";
+    summaryDate.textContent = "";
+    answerReview.replaceChildren();
+    renderQuestion(true);
   }
 
   previousButton.addEventListener("click", () => {
@@ -374,18 +402,18 @@ function initializeQuiz() {
   });
 
   retryButton.addEventListener("click", () => {
-    clearQuizProgress(storage);
-    quizProgress = createEmptyProgress();
-    results.hidden = true;
-    panel.hidden = false;
-    renderQuestion(true);
+    resetQuiz();
   });
 
   printButton.addEventListener("click", () => {
     window.print();
   });
 
-  renderQuestion();
+  if (quizProgress.completed) {
+    showResults({ persistCompletion: false, shouldFocus: false });
+  } else {
+    renderQuestion();
+  }
 }
 
 initializeNavigation();

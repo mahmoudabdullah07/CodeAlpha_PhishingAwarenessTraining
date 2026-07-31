@@ -11,13 +11,13 @@ After completing the module, a learner should be able to:
 - Explain phishing and why it is a social-engineering attack.
 - Distinguish email phishing, spear phishing, smishing, vishing, business email compromise, and fake login websites.
 - Recognize urgency, fear, authority, curiosity, rewards, and impersonation tactics.
-- Inspect sender addresses, domain names, URLs, language quality, attachments, urgent requests, and login pages.
+- Inspect sender addresses, domain names, lookalike characters, URLs, QR codes, shortened links, language quality, attachments, urgent requests, and login pages.
 - Explain why HTTPS protects a connection but does not prove that a website is legitimate.
 - Apply safer habits: avoid suspicious links, verify through another channel, use MFA and password managers, report suspicious messages, and keep devices updated.
 
 ## Features
 
-- Eleven clearly navigable training sections in one GitHub Pages-compatible page.
+- Thirteen clearly navigable training sections in one GitHub Pages-compatible page.
 - Original, realistic examples using only invented organizations and reserved `.example` domains.
 - Interactive hero “evidence trace” for sender, pressure, and domain clues.
 - Four-card “Spot the Phish” exercise with immediate explanations and progress.
@@ -28,11 +28,13 @@ After completing the module, a learner should be able to:
   - score and percentage;
   - every correct answer and explanation;
   - retry/reset control;
-  - guarded, versioned progress stored only in `localStorage`.
+  - guarded, versioned progress and completion state stored only in `localStorage`;
+  - completed-results restoration after reload.
 - Printable completion summary that explicitly states it is **not an official certification**.
+- Verified one-page A4 PDF output for a completed quiz.
 - Responsive layouts for desktop, tablet, and mobile.
 - Semantic landmarks, keyboard-operable native controls, visible focus, live status updates, strong contrast, reduced-motion support, and print styles.
-- Node built-in tests and coverage checks with no runtime or test dependencies.
+- Node built-in tests and quiz-engine coverage checks with no npm runtime or test dependencies.
 
 ## Folder structure
 
@@ -84,7 +86,9 @@ npm run check:syntax
 npm run test:browser
 ```
 
-The browser smoke test uses a locally installed Chromium or Chrome executable. The unit/content tests use only Node.js built-ins.
+The browser smoke test uses a locally installed Chromium or Chrome executable plus the Poppler `pdfinfo` and `pdftotext` commands for real PDF verification. The unit/content tests use only Node.js built-ins, and the coverage command is scoped to the quiz data and quiz state engine rather than the full DOM application.
+
+The main stylesheet keeps four small feature-focused `@import` files. This preserves the current no-build workflow; the CSS payload is small enough that bundling is optional rather than a deployment requirement.
 
 ## Deploy to GitHub Pages
 
@@ -102,7 +106,7 @@ This project does not include an automated push or deployment action. No commit 
 - All sample names, services, addresses, phone numbers, and messages are fictional.
 - `.example` domains are displayed as plain training text and are never used as credential destinations.
 - The page contains no password field, data-submission endpoint, analytics, cookies, third-party scripts, or remote persistence.
-- Quiz state is limited to one versioned `localStorage` key and can be cleared with **Retry quiz**.
+- Quiz state is limited to one versioned `localStorage` key and is reset to an empty state with **Retry quiz**.
 - External links point only to authoritative defensive resources and open with `noopener noreferrer`.
 - Use this project only for education, awareness, and defensive security.
 
@@ -117,6 +121,8 @@ Add final captures after deployment without replacing the accessible text conten
 | Quiz result and answer review | `assets/screenshots/quiz-results.png` |
 
 Screenshot files are intentionally not fabricated in the source project. See [`assets/README.md`](assets/README.md) for capture guidance.
+
+Automated browser checks currently use Chromium only. Firefox, Safari, Edge, mobile browser engines, formal screen-reader behavior, and physical-printer output remain manual verification items.
 
 ## CodeAlpha submission information
 
@@ -135,4 +141,5 @@ This project is available under the [MIT License](LICENSE). Educational content 
 ## Author
 
 **Mahmoud Abdullah**<br>
-CodeAlpha Cyber Security Intern
+CodeAlpha Cyber Security Intern<br>
+mahmoudabdulsm@gmail.com

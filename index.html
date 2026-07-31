@@ -96,6 +96,22 @@
         </div>
       </section>
 
+      <section id="learning-objectives" class="section section-paper" aria-labelledby="objectives-title">
+        <div class="section-shell">
+          <div class="section-heading">
+            <p class="eyebrow"><span>Prepare</span> Learning objectives</p>
+            <h2 id="objectives-title">What you will be able to do</h2>
+            <p>By the end of this module, you should be able to recognize common phishing signals and choose a safer response.</p>
+          </div>
+          <div class="type-grid objective-grid">
+            <article class="type-card"><span class="type-code">01</span><h3>Recognize</h3><p>Identify common phishing channels, pressure tactics, and suspicious requests.</p></article>
+            <article class="type-card"><span class="type-code">02</span><h3>Inspect</h3><p>Check sender addresses, registered domains, links, attachments, and login pages.</p></article>
+            <article class="type-card"><span class="type-code">03</span><h3>Verify</h3><p>Confirm unusual requests through a separate, trusted communication channel.</p></article>
+            <article class="type-card"><span class="type-code">04</span><h3>Report</h3><p>Use the reporting process provided by your organization, school, or local authority.</p></article>
+          </div>
+        </div>
+      </section>
+
       <section id="what-is-phishing" class="section section-light" aria-labelledby="what-title">
         <div class="section-shell split-intro">
           <div>
@@ -160,7 +176,7 @@
         <div class="section-shell">
           <div class="section-heading heading-on-dark">
             <p class="eyebrow"><span>Inspect</span> Read the evidence</p>
-            <h2 id="flags-title">Seven checks before you trust a message</h2>
+            <h2 id="flags-title">Eight checks before you trust a message</h2>
             <p>No single clue proves phishing. Several clues together should make you stop and verify.</p>
           </div>
 
@@ -171,7 +187,7 @@
             </li>
             <li>
               <span class="inspection-number">02</span>
-              <div><h3>Read the domain name carefully</h3><p>Look for added words, swapped letters, misleading subdomains, or an unrelated registered domain.</p></div>
+              <div><h3>Read the domain name carefully</h3><p>Look for added words, swapped letters, lookalike characters, misleading subdomains, or an unrelated registered domain. Compare the address with a known source instead of trusting its appearance.</p></div>
             </li>
             <li>
               <span class="inspection-number">03</span>
@@ -192,6 +208,10 @@
             <li>
               <span class="inspection-number">07</span>
               <div><h3>Question unfamiliar login pages</h3><p>A sign-in page reached from a message is higher risk. Close it and use a known bookmark or type the trusted address yourself.</p></div>
+            </li>
+            <li>
+              <span class="inspection-number">08</span>
+              <div><h3>Treat QR codes and shortened links cautiously</h3><p>Do not scan or open them from an unexpected message. Use a known app, bookmark, or typed address instead.</p></div>
             </li>
           </ol>
         </div>
@@ -270,7 +290,7 @@
             <article>
               <p class="example-channel">Email</p>
               <h3>Shared document lure</h3>
-              <p>“Mahmoud, review the confidential evaluation before 4:00.” The context feels personal, but the sender domain is unrelated.</p>
+              <p>“Nadia, review the confidential evaluation before 4:00.” The context feels personal, but the sender domain is unrelated.</p>
               <p class="safe-move"><strong>Safe move:</strong> ask the evaluator through a known contact method.</p>
             </article>
             <article>
@@ -299,7 +319,7 @@
             <div class="scenario-list">
               <article class="scenario-card" data-scenario-id="internship-file" data-correct-answer="phish">
                 <div class="scenario-meta"><span>Email</span><span>Fictional</span></div>
-                <p class="scenario-sender">From: Internship Desk &lt;review@codealpha-projects.example&gt;</p>
+                <p class="scenario-sender">From: Training Desk &lt;review@internship-check.example&gt;</p>
                 <h4>Final score sheet — private</h4>
                 <p>Open <strong>Score_Sheet.html</strong> and sign in before 15:00 or your submission will be removed.</p>
                 <div class="scenario-actions" role="group" aria-label="Classify final score sheet email">
@@ -372,7 +392,7 @@
           <div class="prevention-items">
             <label><input type="checkbox" data-prevention-check><span><strong>Do not click suspicious links.</strong> Navigate from a trusted bookmark or type a known address.</span></label>
             <label><input type="checkbox" data-prevention-check><span><strong>Verify through another channel.</strong> Start a fresh call, chat, or in-person conversation.</span></label>
-            <label><input type="checkbox" data-prevention-check><span><strong>Use MFA.</strong> Prefer authenticator apps or security keys, and reject unexpected prompts.</span></label>
+            <label><input type="checkbox" data-prevention-check><span><strong>Use MFA.</strong> Any MFA is better than no MFA. Passkeys and security keys provide stronger phishing resistance than SMS codes or approval prompts.</span></label>
             <label><input type="checkbox" data-prevention-check><span><strong>Use a password manager.</strong> Create unique passwords and notice when autofill refuses an unfamiliar domain.</span></label>
             <label><input type="checkbox" data-prevention-check><span><strong>Report suspicious messages.</strong> Early reporting can protect everyone else.</span></label>
             <label><input type="checkbox" data-prevention-check><span><strong>Keep devices updated.</strong> Install security updates for the operating system, browser, and apps.</span></label>
@@ -394,7 +414,7 @@
                 <p data-question-position>Question 1 of 14</p>
                 <p data-answer-progress>0% answered</p>
               </div>
-              <progress data-quiz-progress value="0" max="14">0 of 14 answered</progress>
+              <progress data-quiz-progress value="0" max="14" aria-label="Quiz answer progress">0 of 14 answered</progress>
 
               <fieldset class="quiz-fieldset">
                 <legend data-quiz-question>Loading question…</legend>
@@ -452,7 +472,8 @@
           <div class="response-steps">
             <article><span>1</span><div><h3>Do not interact further</h3><p>Avoid replying, opening attachments, using links, or calling numbers inside the suspicious message.</p></div></article>
             <article><span>2</span><div><h3>Preserve and report</h3><p>Use the approved reporting channel. Follow local guidance before deleting the message.</p></div></article>
-            <article><span>3</span><div><h3>If you already acted</h3><p>Disconnect only if instructed, contact support immediately, change affected passwords from a trusted device, and review MFA sessions.</p></div></article>
+            <article><span>3</span><div><h3>If you entered a password</h3><p>Contact the relevant support or security team, report the incident, and change that password from a trusted device. Review active sessions and change it anywhere else you reused it.</p></div></article>
+            <article><span>4</span><div><h3>If you opened a file or installed software</h3><p>Stop using the affected device, isolate it according to organizational guidance, and contact your security team immediately. Do not continue browsing or investigate it yourself.</p></div></article>
           </div>
 
           <div class="resource-links" aria-label="Authoritative external resources">
@@ -470,7 +491,23 @@
         </div>
       </section>
 
-      <section id="about-project" class="section section-paper" aria-labelledby="about-title">
+      <section id="key-takeaways" class="section section-light" aria-labelledby="takeaways-title">
+        <div class="section-shell">
+          <div class="section-heading">
+            <p class="eyebrow"><span>Remember</span> Final takeaways</p>
+            <h2 id="takeaways-title">Pause. Inspect. Verify. Report.</h2>
+            <p>A convincing message can still be fraudulent. Use these four steps whenever a request feels unusual, urgent, or sensitive.</p>
+          </div>
+          <div class="response-steps takeaway-list">
+            <article><span>1</span><div><h3>Pause</h3><p>Do not let urgency decide for you.</p></div></article>
+            <article><span>2</span><div><h3>Inspect</h3><p>Check the sender, domain, link, attachment, request, and context.</p></div></article>
+            <article><span>3</span><div><h3>Verify</h3><p>Start from a trusted contact method, bookmark, or official app.</p></div></article>
+            <article><span>4</span><div><h3>Report</h3><p>Share suspicious messages through the approved channel before deleting them.</p></div></article>
+          </div>
+        </div>
+      </section>
+
+      <section id="about-project" class="section section-light" aria-labelledby="about-title">
         <div class="section-shell about-grid">
           <div>
             <p class="eyebrow"><span>About</span> Project context</p>
@@ -499,6 +536,7 @@
         </div>
         <nav aria-label="Training sections">
           <a href="#home">Home</a>
+          <a href="#learning-objectives">Learning Objectives</a>
           <a href="#what-is-phishing">What Is Phishing?</a>
           <a href="#types-of-phishing">Types of Phishing</a>
           <a href="#red-flags">Red Flags</a>
@@ -508,6 +546,7 @@
           <a href="#prevention-checklist">Prevention Checklist</a>
           <a href="#interactive-quiz">Interactive Quiz</a>
           <a href="#resources-reporting">Resources and Reporting</a>
+          <a href="#key-takeaways">Key Takeaways</a>
           <a href="#about-project">About the Project</a>
         </nav>
       </div>

@@ -12,12 +12,12 @@ The result column is updated only after the corresponding check has been perform
 
 | Check | Expected result | Result | Evidence |
 | --- | --- | --- | --- |
-| Node unit/content tests | All tests pass | PASS | `npm test`: 2 test files passed; 13 individual assertions/tests |
-| Quiz engine coverage | At least 80% lines, branches, and functions | PASS | 97.99% lines, 89.13% branches, 100% functions |
+| Node unit/content tests | All tests pass | PASS | `npm test`: 2 test files passed, 0 failed, 0 skipped; explicit non-isolated run: 17 named tests passed |
+| Quiz engine/data coverage | At least 80% lines, branches, and functions for `js/quiz.js` and `js/quiz-data.js` | PASS | 100% lines, 96.77% branches, 100% functions |
 | JavaScript syntax | All three JavaScript files parse | PASS | `npm run check:syntax` exited 0 |
-| Browser smoke flow | Desktop/mobile page, interactions, quiz persistence, results, retry | PASS | `npm run test:browser` exited 0 in local Chromium |
+| Browser smoke flow | Local Chromium startup, five viewports, keyboard paths, interactions, persistence, completed reload, retry, error collection, and one-page PDF | PASS | `npm run test:browser` exited 0 in local Chromium; requires Chromium plus `pdfinfo` and `pdftotext` |
 | Internal fragment links | Every `#fragment` resolves to an element ID | PASS | Automated content test |
-| External resource links | Official destinations resolve and match approved hosts | PASS | FTC guidance and ReportFraud fetched; CISA destination verified but returns HTTP 403 to automated clients |
+| External resource links | External links use approved defensive hosts | PASS | Automated content test verifies hostnames only; it does not fetch live external pages |
 | Whitespace errors | No errors | PASS | `git diff --check` exited 0 |
 
 ## Interaction checks
@@ -25,16 +25,17 @@ The result column is updated only after the corresponding check has been perform
 | Area | Procedure | Expected result | Result |
 | --- | --- | --- | --- |
 | Header navigation | Activate each visible header link | Page moves to the named section; mobile menu closes | PASS |
-| Evidence trace | Activate Sender, Pressure, and Domain with keyboard | Matching evidence is highlighted and live text changes | PASS |
+| Evidence trace | Activate Sender, Pressure, and Domain | Matching evidence is highlighted and live text changes | PASS |
 | Spot the Phish | Classify all four cards | Feedback and evidence appear; progress reaches 4 of 4 | PASS |
 | Prevention checklist | Select all six boxes | Count reaches 6 of 6 and meter reaches 100% | PASS |
 | Quiz answer | Select an answer and continue | Next enables; question/progress update | PASS |
 | Quiz previous | Return to an earlier question | Saved selection remains checked | PASS |
 | Quiz reload | Reload after answering a question | Position and answers restore from `localStorage` | PASS |
+| Completed quiz reload | Reload after completing the quiz | Results, score, and all answer reviews restore | PASS |
 | Corrupt storage | Set invalid JSON under the quiz key and reload | Quiz resets safely without a page error | PASS |
 | Quiz completion | Answer all 14 questions | Score, percentage, all correct answers, and explanations appear | PASS |
-| Retry | Activate Retry quiz | Results hide, question 1 returns, and quiz storage is cleared | PASS |
-| Print | Activate Print completion summary | Print output contains only the summary and non-certification note | PASS |
+| Retry | Activate Retry quiz | Results hide, question 1 returns, and quiz storage contains an empty, incomplete state | PASS |
+| Print | Export the completed results through the automated browser-to-PDF flow | Output is one A4 page; extracted text contains the summary heading, 14 of 14 (100%) score, and non-certification note | PASS |
 
 ## Accessibility and responsive review
 
@@ -47,20 +48,24 @@ The result column is updated only after the corresponding check has been perform
 | Color independence | Correct/incorrect/warning states include text, not color alone | PASS | Source and visual review |
 | Target size | Interactive controls meet or exceed the 24 × 24 CSS pixel minimum | PASS | Browser computed-rectangle audit |
 | Reduced motion | Motion/transition duration is removed when reduced motion is requested | PASS | `prefers-reduced-motion` source review |
-| Desktop layout | 1440 × 900 has no unintended horizontal overflow | PASS | Chromium viewport audit and screenshot review |
+| Desktop layout | 1440 × 900 has no unintended horizontal overflow | PASS | Chromium viewport audit and screenshot capture |
+| Laptop layout | 1024 × 768 reflows without lost controls or content | PASS | Chromium viewport audit and screenshot capture |
 | Tablet layout | 768 × 1024 reflows without lost controls or content | PASS | Chromium viewport audit |
-| Mobile layout | 390 × 844 uses the mobile navigation and has no unintended horizontal overflow | PASS | Chromium viewport audit and screenshot review |
+| Mobile layout | 390 × 844 uses the mobile navigation and has no unintended horizontal overflow | PASS | Chromium viewport audit and screenshot capture |
 | Zoom/reflow proxy | Narrow 320 CSS pixel viewport retains all content and functionality | PASS | Chromium viewport audit |
+| Console/page errors | No unexpected browser console errors, page exceptions, or local resource failures | PASS | Chromium CDP event audit |
+| Keyboard menu path | Open menu, move through links, and close with keyboard | PASS | Chromium Enter, Tab, and Escape interaction audit |
+| One-page PDF output | Print completion summary exports as a single page | PASS | `Page.printToPDF`, `pdfinfo` (`Pages: 1`), and `pdftotext` content assertions |
 | Screen reader testing | Test with NVDA, JAWS, VoiceOver, or TalkBack | LIMITATION | Requires a human tester and assistive-technology environment |
 
 ## Content and ethical review
 
 | Check | Expected result | Result |
 | --- | --- | --- | --- |
-| Required sections | All eleven named sections are present | PASS |
+| Required sections | All thirteen named sections are present | PASS |
 | Required phishing types | All six types are explained | PASS |
 | Required tactics | All six social-engineering tactics are explained | PASS |
-| Required inspection points | Sender, domain, URL, language, attachments, urgent requests, login pages, and HTTPS are covered | PASS |
+| Required inspection points | Sender, domain, lookalike characters, URL, QR codes, shortened links, language, attachments, urgent requests, login pages, and HTTPS are covered | PASS |
 | Required prevention practices | All six practices are covered | PASS |
 | Defensive examples | Examples are clearly fictional and do not submit data | PASS |
 | No real impersonation | No copied company branding or real login workflow | PASS |
@@ -68,4 +73,4 @@ The result column is updated only after the corresponding check has been perform
 
 ## Known manual limitation
 
-Formal screen-reader output and usability with real participants cannot be proven by source inspection or headless browser automation. Those checks should be completed before a high-stakes organizational rollout.
+Formal screen-reader output and usability with real participants cannot be proven by source inspection or headless browser automation. Firefox, Safari, Edge, Mobile Safari, Chrome Android, physical printers, and live external-link availability were not tested. Those checks should be completed before a high-stakes organizational rollout.

@@ -71,6 +71,7 @@ test("empty quiz progress starts at the first unanswered question", () => {
     version: 1,
     currentIndex: 0,
     answers: {},
+    completed: false,
   });
 });
 
@@ -91,6 +92,7 @@ test("valid quiz progress saves to and loads from storage", () => {
       [QUIZ_QUESTIONS[0].id]: QUIZ_QUESTIONS[0].correctOptionId,
       [QUIZ_QUESTIONS[1].id]: QUIZ_QUESTIONS[1].options[0].id,
     },
+    completed: false,
   };
 
   assert.equal(saveQuizProgress(storage, progress), true);
@@ -98,6 +100,51 @@ test("valid quiz progress saves to and loads from storage", () => {
 
   clearQuizProgress(storage);
   assert.deepEqual(loadQuizProgress(storage, QUIZ_QUESTIONS), createEmptyProgress());
+});
+
+test("legacy progress without a completion flag migrates safely", () => {
+  const legacyProgress = {
+    version: 1,
+    currentIndex: 1,
+    answers: {
+      [QUIZ_QUESTIONS[0].id]: QUIZ_QUESTIONS[0].correctOptionId,
+    },
+  };
+  const storage = createMemoryStorage(JSON.stringify(legacyProgress));
+
+  assert.deepEqual(loadQuizProgress(storage, QUIZ_QUESTIONS), {
+    ...legacyProgress,
+    completed: false,
+  });
+});
+
+test("completed progress persists only when every question has a valid answer", () => {
+  const answers = Object.fromEntries(
+    QUIZ_QUESTIONS.map((question) => [question.id, question.correctOptionId]),
+  );
+  const completedProgress = {
+    version: 1,
+    currentIndex: QUIZ_QUESTIONS.length - 1,
+    answers,
+    completed: true,
+  };
+  const storage = createMemoryStorage(JSON.stringify(completedProgress));
+
+  assert.deepEqual(loadQuizProgress(storage, QUIZ_QUESTIONS), completedProgress);
+
+  for (const invalidCompleted of ["true", 1, null, {}, []]) {
+    const invalidStorage = createMemoryStorage(JSON.stringify({
+      ...completedProgress,
+      completed: invalidCompleted,
+    }));
+    assert.deepEqual(loadQuizProgress(invalidStorage, QUIZ_QUESTIONS), createEmptyProgress());
+  }
+
+  const partialStorage = createMemoryStorage(JSON.stringify({
+    ...completedProgress,
+    answers: { [QUIZ_QUESTIONS[0].id]: QUIZ_QUESTIONS[0].correctOptionId },
+  }));
+  assert.deepEqual(loadQuizProgress(partialStorage, QUIZ_QUESTIONS), createEmptyProgress());
 });
 
 test("invalid, stale, or corrupt storage data resets safely", () => {
@@ -110,6 +157,25 @@ test("invalid, stale, or corrupt storage data resets safely", () => {
     answers: { q1: "missing-option", injected: "value" },
   }));
   assert.deepEqual(loadQuizProgress(staleStorage, QUIZ_QUESTIONS), createEmptyProgress());
+
+  const excessiveAnswers = Object.fromEntries(
+    QUIZ_QUESTIONS.map((question) => [question.id, question.correctOptionId]),
+  );
+
+  for (const invalidProgress of [
+    { version: 1, currentIndex: -1, answers: {}, completed: false },
+    { version: 1, currentIndex: QUIZ_QUESTIONS.length, answers: {}, completed: false },
+    { version: 1, currentIndex: 0, answers: [], completed: false },
+    { version: 1, currentIndex: 0, answers: { q1: "missing-option" }, completed: false },
+    { version: 1, currentIndex: 0, answers: { injected: "value" }, completed: false },
+    { version: 1, currentIndex: QUIZ_QUESTIONS.length - 1, answers: {}, completed: false },
+    { version: 1, currentIndex: 0, answers: { ...excessiveAnswers, injected: "value" }, completed: false },
+    null,
+    [],
+  ]) {
+    const invalidStorage = createMemoryStorage(JSON.stringify(invalidProgress));
+    assert.deepEqual(loadQuizProgress(invalidStorage, QUIZ_QUESTIONS), createEmptyProgress());
+  }
 });
 
 test("storage failures do not prevent quiz use", () => {
@@ -127,6 +193,7 @@ test("storage failures do not prevent quiz use", () => {
 
   assert.equal(saveQuizProgress(null, createEmptyProgress()), false);
   assert.equal(saveQuizProgress(failingStorage, createEmptyProgress()), false);
+  assert.deepEqual(loadQuizProgress(null, QUIZ_QUESTIONS), createEmptyProgress());
   assert.deepEqual(loadQuizProgress(failingStorage, QUIZ_QUESTIONS), createEmptyProgress());
   assert.doesNotThrow(() => clearQuizProgress(failingStorage));
 });

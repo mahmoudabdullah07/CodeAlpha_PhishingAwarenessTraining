@@ -1,17 +1,20 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { constants } from "node:fs";
-import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 import { QUIZ_QUESTIONS } from "../js/quiz-data.js";
 import { QUIZ_STORAGE_KEY } from "../js/quiz.js";
 
 const TEST_TIMEOUT_MS = 15_000;
+const execFileAsync = promisify(execFile);
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const completedPdfPath = path.join(tmpdir(), "signal-check-completed-print.pdf");
 const contentTypes = new Map([
   [".css", "text/css; charset=utf-8"],
   [".html", "text/html; charset=utf-8"],
@@ -134,6 +137,7 @@ async function getPageDebuggerUrl(browserDebuggerUrl) {
 
 async function createCdpClient(webSocketUrl) {
   const socket = new WebSocket(webSocketUrl);
+  const eventListeners = new Map();
   const pendingCommands = new Map();
   let commandId = 0;
 
@@ -155,6 +159,9 @@ async function createCdpClient(webSocketUrl) {
     const pending = pendingCommands.get(message.id);
 
     if (!pending) {
+      for (const listener of eventListeners.get(message.method) ?? []) {
+        listener(message.params ?? {});
+      }
       return;
     }
 
@@ -192,10 +199,31 @@ async function createCdpClient(webSocketUrl) {
 
   return {
     send,
+    on(method, listener) {
+      const listeners = eventListeners.get(method) ?? [];
+      eventListeners.set(method, [...listeners, listener]);
+    },
     close() {
       socket.close();
     },
   };
+}
+
+async function pressKey(client, key, code = key) {
+  const virtualKeyCode = key === "Enter" ? 13 : key === " " ? 32 : key === "Tab" ? 9 : key === "Escape" ? 27 : 0;
+  const text = key === "Enter" ? "\r" : key === " " ? " " : undefined;
+  const keyEvent = {
+    key,
+    code,
+    windowsVirtualKeyCode: virtualKeyCode,
+    nativeVirtualKeyCode: virtualKeyCode,
+    ...(text === undefined ? {} : { text }),
+  };
+
+  await client.send("Page.bringToFront");
+  await delay(25);
+  await client.send("Input.dispatchKeyEvent", { type: "keyDown", ...keyEvent });
+  await client.send("Input.dispatchKeyEvent", { type: "keyUp", ...keyEvent });
 }
 
 async function evaluate(client, expression) {
@@ -236,8 +264,43 @@ async function setViewport(client, width, height, mobile = false) {
 }
 
 async function runBrowserChecks(client, pageUrl) {
+  const browserErrors = [];
+  const localResourceFailures = [];
+  const viewportResults = [];
+
+  client.on("Runtime.exceptionThrown", ({ exceptionDetails }) => {
+    browserErrors.push(`Uncaught exception: ${exceptionDetails?.text ?? "unknown"}`);
+  });
+  client.on("Runtime.consoleAPICalled", ({ type, args }) => {
+    if (type === "error") {
+      browserErrors.push(`Console error: ${args?.map(({ value, description }) => value ?? description).join(" ")}`);
+    }
+  });
+  client.on("Log.entryAdded", ({ entry }) => {
+    if (entry?.level === "error" && !entry.url?.endsWith("/favicon.ico")) {
+      browserErrors.push(`Browser log error: ${entry.text}`);
+    }
+  });
+  client.on("Network.responseReceived", ({ response }) => {
+    if (response?.url?.startsWith(pageUrl) && response.status >= 400 && !response.url.endsWith("/favicon.ico")) {
+      localResourceFailures.push(`${response.status} ${response.url}`);
+    }
+  });
+  client.on("Network.loadingFailed", ({ errorText, canceled }) => {
+    if (!canceled) {
+      localResourceFailures.push(errorText ?? "unknown network failure");
+    }
+  });
+
   await client.send("Page.enable");
   await client.send("Runtime.enable");
+  await client.send("Log.enable");
+  await client.send("Network.enable");
+  await client.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `window.__signalCheckUnhandledErrors = [];
+      window.addEventListener('error', (event) => window.__signalCheckUnhandledErrors.push(String(event.error || event.message)));
+      window.addEventListener('unhandledrejection', (event) => window.__signalCheckUnhandledErrors.push(String(event.reason)));`,
+  });
   await setViewport(client, 1440, 900);
   await client.send("Page.navigate", { url: pageUrl });
   await waitFor(
@@ -251,6 +314,7 @@ async function runBrowserChecks(client, pageUrl) {
     sections: document.querySelectorAll('main section[id]').length,
     requiredSections: ${JSON.stringify([
       "home",
+      "learning-objectives",
       "what-is-phishing",
       "types-of-phishing",
       "red-flags",
@@ -260,17 +324,43 @@ async function runBrowserChecks(client, pageUrl) {
       "prevention-checklist",
       "interactive-quiz",
       "resources-reporting",
+      "key-takeaways",
       "about-project",
     ])}.every((id) => document.getElementById(id)),
     noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
     quizQuestion: document.querySelector('[data-quiz-question]').textContent,
+    progress: (() => {
+      const element = document.querySelector('[data-quiz-progress]');
+      return { label: element.getAttribute('aria-label'), min: 0, max: element.max, value: element.value };
+    })(),
   }))()`);
 
   assert.match(initialAudit.title, /Signal Check/);
-  assert.ok(initialAudit.sections >= 12);
+  assert.ok(initialAudit.sections >= 13);
   assert.equal(initialAudit.requiredSections, true);
   assert.equal(initialAudit.noOverflow, true);
   assert.equal(initialAudit.quizQuestion, QUIZ_QUESTIONS[0].prompt);
+  assert.deepEqual(initialAudit.progress, { label: "Quiz answer progress", min: 0, max: 14, value: 0 });
+
+  const initialAccessibilityTree = await client.send("Accessibility.getFullAXTree");
+  const progressNode = initialAccessibilityTree.nodes.find(({ role }) => role?.value === "progressbar");
+  const progressProperties = Object.fromEntries(
+    progressNode.properties.map(({ name, value }) => [name, value.value]),
+  );
+  assert.equal(progressNode.name.value, "Quiz answer progress");
+  assert.equal(progressNode.value.value, 0);
+  assert.equal(progressProperties.valuemin, 0);
+  assert.equal(progressProperties.valuemax, QUIZ_QUESTIONS.length);
+
+  await evaluate(client, "document.querySelector('.skip-link').focus()");
+  await pressKey(client, "Enter", "Enter");
+  await pressKey(client, "Tab", "Tab");
+  const skipLinkAudit = await evaluate(client, `(() => ({
+    text: document.activeElement.textContent.trim(),
+    inMain: document.querySelector('main').contains(document.activeElement),
+  }))()`);
+  assert.equal(skipLinkAudit.text, "Start the training");
+  assert.equal(skipLinkAudit.inMain, true);
 
   const navigationAudit = await evaluate(client, `(() => [...document.querySelectorAll('.primary-navigation a')].map((link) => {
     link.click();
@@ -298,16 +388,48 @@ async function runBrowserChecks(client, pageUrl) {
     .filter(({ width, height }) => (width > 0 || height > 0) && (width < 24 || height < 24)))()`);
   assert.deepEqual(targetSizeAudit, []);
 
+  const initialSpotStates = await evaluate(client, `([...document.querySelectorAll('[data-spot-choice]')]
+    .map((button) => button.getAttribute('aria-pressed')))`) ;
+  assert.ok(initialSpotStates.every((state) => state === "false"));
+
+  await evaluate(client, `document.querySelector('[data-scenario-id="internship-file"] [data-spot-choice="routine"]').focus()`);
+  await pressKey(client, "Enter", "Enter");
+  const incorrectSpotAudit = await evaluate(client, `(() => {
+    const card = document.querySelector('[data-scenario-id="internship-file"]');
+    return {
+      selected: card.querySelector('[data-spot-choice="routine"]').getAttribute('aria-pressed'),
+      feedback: card.querySelector('.scenario-feedback').textContent,
+    };
+  })()`);
+  assert.equal(incorrectSpotAudit.selected, "true");
+  assert.match(incorrectSpotAudit.feedback, /Selected: Routine\./);
+  assert.match(incorrectSpotAudit.feedback, /Not quite/);
+
+  await evaluate(client, `document.querySelector('[data-scenario-id="parcel-text"] [data-spot-choice="phish"]').focus()`);
+  await pressKey(client, " ", "Space");
+  const correctSpotAudit = await evaluate(client, `(() => {
+    const card = document.querySelector('[data-scenario-id="parcel-text"]');
+    return {
+      selected: card.querySelector('[data-spot-choice="phish"]').getAttribute('aria-pressed'),
+      feedback: card.querySelector('.scenario-feedback').textContent,
+    };
+  })()`);
+  assert.equal(correctSpotAudit.selected, "true");
+  assert.match(correctSpotAudit.feedback, /Selected: Likely phishing\./);
+  assert.match(correctSpotAudit.feedback, /Good classification/);
+
   const spotResult = await evaluate(client, `(() => {
-    document.querySelectorAll('[data-scenario-id]').forEach((card) => {
+    [...document.querySelectorAll('[data-scenario-id]')].slice(2).forEach((card) => {
       card.querySelector('[data-spot-choice="' + card.dataset.correctAnswer + '"]').click();
     });
     return document.querySelector('[data-spot-score]').textContent;
   })()`);
-  assert.match(spotResult, /4 of 4 reviewed · 4 correct/);
+  assert.match(spotResult, /4 of 4 reviewed · 3 correct/);
 
+  await evaluate(client, "document.querySelector('[data-prevention-check]').focus()");
+  await pressKey(client, " ", "Space");
   const checklistResult = await evaluate(client, `(() => {
-    document.querySelectorAll('[data-prevention-check]').forEach((checkbox) => checkbox.click());
+    [...document.querySelectorAll('[data-prevention-check]')].slice(1).forEach((checkbox) => checkbox.click());
     return {
       count: document.querySelector('[data-checklist-count]').textContent,
       width: document.querySelector('[data-checklist-meter]').style.width,
@@ -316,22 +438,56 @@ async function runBrowserChecks(client, pageUrl) {
   assert.equal(checklistResult.count, "6 of 6 reviewed");
   assert.equal(checklistResult.width, "100%");
 
-  await evaluate(client, `(() => {
-    document.querySelector('input[name="answer-q1"][value="${QUIZ_QUESTIONS[0].correctOptionId}"]').click();
-    document.querySelector('[data-quiz-next]').click();
+  const unansweredGuardAudit = await evaluate(client, `(() => {
+    const button = document.querySelector('[data-quiz-next]');
+    const before = {
+      question: document.querySelector('[data-quiz-question]').textContent,
+      status: document.querySelector('[data-quiz-status]').textContent,
+      value: document.querySelector('[data-quiz-progress]').value,
+    };
+    button.click();
+    return {
+      before,
+      after: {
+        question: document.querySelector('[data-quiz-question]').textContent,
+        status: document.querySelector('[data-quiz-status]').textContent,
+        value: document.querySelector('[data-quiz-progress]').value,
+      },
+      disabled: button.disabled,
+    };
   })()`);
+  assert.equal(unansweredGuardAudit.disabled, true);
+  assert.deepEqual(unansweredGuardAudit.after, unansweredGuardAudit.before);
 
+  await evaluate(client, `document.querySelector('input[name="answer-q1"][value="${QUIZ_QUESTIONS[0].correctOptionId}"]').focus()`);
+  await pressKey(client, " ", "Space");
+  assert.deepEqual(
+    await evaluate(client, `(() => {
+      const progress = document.querySelector('[data-quiz-progress]');
+      return { value: progress.value, max: progress.max, status: document.querySelector('[data-quiz-status]').textContent };
+    })()`),
+    { value: 1, max: QUIZ_QUESTIONS.length, status: "Answer selected. Progress saved in this browser." },
+  );
+  const updatedAccessibilityTree = await client.send("Accessibility.getFullAXTree");
+  const updatedProgressNode = updatedAccessibilityTree.nodes.find(({ role }) => role?.value === "progressbar");
+  assert.equal(updatedProgressNode.value.value, 1);
+  await evaluate(client, "document.querySelector('[data-quiz-next]').focus()");
+  await pressKey(client, "Enter", "Enter");
+
+  await evaluate(client, "document.querySelector('[data-quiz-previous]').focus()");
+  await pressKey(client, "Enter", "Enter");
   const previousAudit = await evaluate(client, `(() => {
-    document.querySelector('[data-quiz-previous]').click();
     const checked = document.querySelector('input[name="answer-q1"]:checked')?.value;
-    document.querySelector('[data-quiz-next]').click();
     return checked;
   })()`);
   assert.equal(previousAudit, QUIZ_QUESTIONS[0].correctOptionId);
+  await evaluate(client, "document.querySelector('[data-quiz-next]').focus()");
+  await pressKey(client, "Enter", "Enter");
 
   const savedProgress = await evaluate(client, `JSON.parse(localStorage.getItem(${JSON.stringify(QUIZ_STORAGE_KEY)}))`);
   assert.equal(savedProgress.currentIndex, 1);
   assert.equal(savedProgress.answers.q1, QUIZ_QUESTIONS[0].correctOptionId);
+  assert.equal(savedProgress.completed, false);
 
   await client.send("Page.reload", { ignoreCache: true });
   await waitFor(
@@ -358,6 +514,34 @@ async function runBrowserChecks(client, pageUrl) {
   assert.equal(resultAudit.reviews, QUIZ_QUESTIONS.length);
   assert.match(resultAudit.disclaimer, /not an official certification/i);
 
+  const completedProgress = await evaluate(client, `JSON.parse(localStorage.getItem(${JSON.stringify(QUIZ_STORAGE_KEY)}))`);
+  assert.equal(completedProgress.completed, true);
+
+  await client.send("Page.reload", { ignoreCache: true });
+  await waitFor(
+    client,
+    "!document.querySelector('[data-quiz-results]').hidden",
+    "completed results restoration",
+  );
+  const restoredResultAudit = await evaluate(client, `(() => ({
+    panelHidden: document.querySelector('[data-quiz-panel]').hidden,
+    resultsVisible: !document.querySelector('[data-quiz-results]').hidden,
+    score: document.querySelector('[data-result-score]').textContent,
+    reviews: document.querySelectorAll('.review-card').length,
+  }))()`);
+  assert.equal(restoredResultAudit.panelHidden, true);
+  assert.equal(restoredResultAudit.resultsVisible, true);
+  assert.match(restoredResultAudit.score, /14 \/ 14 · 100%/);
+  assert.equal(restoredResultAudit.reviews, QUIZ_QUESTIONS.length);
+
+  await evaluate(client, `(() => {
+    window.__signalCheckPrintInvoked = false;
+    window.print = () => { window.__signalCheckPrintInvoked = true; };
+    document.querySelector('[data-print-summary]').focus();
+  })()`);
+  await pressKey(client, "Enter", "Enter");
+  assert.equal(await evaluate(client, "window.__signalCheckPrintInvoked"), true);
+
   await client.send("Emulation.setEmulatedMedia", { media: "print" });
   const printAudit = await evaluate(client, `(() => ({
     summary: getComputedStyle(document.querySelector('.completion-summary')).visibility,
@@ -365,6 +549,26 @@ async function runBrowserChecks(client, pageUrl) {
   }))()`);
   assert.equal(printAudit.summary, "visible");
   assert.equal(printAudit.header, "hidden");
+
+  const printedPdf = await client.send("Page.printToPDF", {
+    printBackground: true,
+    preferCSSPageSize: true,
+  });
+  const pdfBuffer = Buffer.from(printedPdf.data, "base64");
+  assert.ok(pdfBuffer.length > 1_000);
+  await writeFile(completedPdfPath, pdfBuffer);
+  assert.ok((await stat(completedPdfPath)).size > 1_000);
+  const [{ stdout: pdfInfo }, { stdout: pdfText }] = await Promise.all([
+    execFileAsync("pdfinfo", [completedPdfPath], { encoding: "utf8" }),
+    execFileAsync("pdftotext", [completedPdfPath, "-"], { encoding: "utf8" }),
+  ]);
+  assert.match(pdfInfo, /^Pages:\s+1$/m);
+  assert.match(pdfInfo, /^Page size:.*\(A4\)$/m);
+  assert.match(pdfText, /Printable completion summary/i);
+  assert.match(pdfText, /Mahmoud Abdullah/);
+  assert.match(pdfText, /CodeAlpha Cyber Security Internship/);
+  assert.match(pdfText, /14 of 14 \(100%\)/);
+  assert.match(pdfText, /not an official certification/i);
   await client.send("Emulation.setEmulatedMedia", { media: "screen" });
 
   const screenshot = await client.send("Page.captureScreenshot", {
@@ -377,17 +581,29 @@ async function runBrowserChecks(client, pageUrl) {
     Buffer.from(screenshot.data, "base64"),
   );
 
-  const retryAudit = await evaluate(client, `(() => {
-    document.querySelector('[data-quiz-retry]').click();
-    return {
+  await evaluate(client, "document.querySelector('[data-quiz-retry]').focus()");
+  await pressKey(client, "Enter", "Enter");
+  const retryAudit = await evaluate(client, `(() => ({
       panelVisible: !document.querySelector('[data-quiz-panel]').hidden,
       question: document.querySelector('[data-quiz-question]').textContent,
-      storage: localStorage.getItem(${JSON.stringify(QUIZ_STORAGE_KEY)}),
-    };
-  })()`);
+      score: document.querySelector('[data-result-score]').textContent,
+      reviews: document.querySelectorAll('.review-card').length,
+      progress: document.querySelector('[data-quiz-progress]').value,
+      completedClass: document.body.classList.contains('quiz-complete'),
+      storage: JSON.parse(localStorage.getItem(${JSON.stringify(QUIZ_STORAGE_KEY)})),
+    }))()`);
   assert.equal(retryAudit.panelVisible, true);
   assert.equal(retryAudit.question, QUIZ_QUESTIONS[0].prompt);
-  assert.equal(retryAudit.storage, null);
+  assert.equal(retryAudit.score, "");
+  assert.equal(retryAudit.reviews, 0);
+  assert.equal(retryAudit.progress, 0);
+  assert.equal(retryAudit.completedClass, false);
+  assert.deepEqual(retryAudit.storage, {
+    version: 1,
+    currentIndex: 0,
+    answers: {},
+    completed: false,
+  });
 
   await evaluate(client, `localStorage.setItem(${JSON.stringify(QUIZ_STORAGE_KEY)}, 'not-json')`);
   await client.send("Page.reload", { ignoreCache: true });
@@ -403,43 +619,107 @@ async function runBrowserChecks(client, pageUrl) {
   await evaluate(client, `localStorage.removeItem(${JSON.stringify(QUIZ_STORAGE_KEY)})`);
 
   for (const viewport of [
+    { width: 1440, height: 900, mobile: false },
+    { width: 1024, height: 768, mobile: false },
     { width: 768, height: 1024, mobile: false },
     { width: 390, height: 844, mobile: true },
     { width: 320, height: 720, mobile: true },
   ]) {
     await setViewport(client, viewport.width, viewport.height, viewport.mobile);
-    await client.send("Page.reload", { ignoreCache: true });
+    await client.send("Page.navigate", { url: pageUrl });
     await waitFor(client, "document.readyState === 'complete'", `${viewport.width}px viewport load`);
+    await evaluate(client, `(() => {
+      document.documentElement.style.scrollBehavior = 'auto';
+      window.scrollTo(0, 0);
+    })()`);
 
     const viewportAudit = await evaluate(client, `(() => ({
       width: window.innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
       menuDisplay: getComputedStyle(document.querySelector('.menu-toggle')).display,
+      eyebrow: (() => {
+        const element = document.querySelector('.hero .eyebrow');
+        const chip = element.querySelector('span');
+        return { width: element.getBoundingClientRect().width, height: element.getBoundingClientRect().height, chipHeight: chip.getBoundingClientRect().height };
+      })(),
+      consoleTop: document.querySelector('.signal-console').getBoundingClientRect().top,
+      resourceColumns: getComputedStyle(document.querySelector('.resource-links')).gridTemplateColumns.split(' ').length,
+      resourceCardWidth: document.querySelector('.resource-links a').getBoundingClientRect().width,
+      navigationVisible: getComputedStyle(document.querySelector('.primary-navigation')).display !== 'none',
+      heroHeadingFits: document.querySelector('#hero-title').scrollWidth <= document.querySelector('#hero-title').clientWidth,
+      heroElementsOverlap: (() => {
+        const copy = document.querySelector('.hero-copy').getBoundingClientRect();
+        const console = document.querySelector('.signal-console').getBoundingClientRect();
+        return copy.left < console.right && copy.right > console.left && copy.top < console.bottom && copy.bottom > console.top;
+      })(),
+      quizControlsUsable: [...document.querySelectorAll('[data-quiz-previous], [data-quiz-next]')]
+        .every((button) => button.getBoundingClientRect().width >= 24 && button.getBoundingClientRect().height >= 24),
     }))()`);
     assert.equal(viewportAudit.width, viewport.width);
     assert.ok(viewportAudit.scrollWidth <= viewport.width, `Horizontal overflow at ${viewport.width}px`);
+    assert.equal(viewportAudit.heroHeadingFits, true, `Clipped hero heading at ${viewport.width}px`);
+    assert.equal(viewportAudit.heroElementsOverlap, false, `Hero elements overlap at ${viewport.width}px`);
+    assert.equal(viewportAudit.quizControlsUsable, true, `Quiz controls are unusable at ${viewport.width}px`);
+    assert.ok(viewportAudit.resourceCardWidth >= 260, `Resource cards are cramped at ${viewport.width}px`);
 
     if (viewport.width <= 768) {
       assert.notEqual(viewportAudit.menuDisplay, "none");
-      const menuOpened = await evaluate(client, `(() => {
-        document.querySelector('.menu-toggle').click();
-        return document.querySelector('.primary-navigation').classList.contains('is-open');
-      })()`);
-      assert.equal(menuOpened, true);
+      await evaluate(client, "document.querySelector('.menu-toggle').focus()");
+      await pressKey(client, "Enter", "Enter");
+      assert.equal(await evaluate(client, "document.querySelector('.menu-toggle').getAttribute('aria-expanded')"), "true");
+      await pressKey(client, "Escape", "Escape");
+      const escapedMenu = await evaluate(client, `(() => ({
+        expanded: document.querySelector('.menu-toggle').getAttribute('aria-expanded'),
+        focused: document.activeElement === document.querySelector('.menu-toggle'),
+      }))()`);
+      assert.deepEqual(escapedMenu, { expanded: "false", focused: true });
+
+      await pressKey(client, "Enter", "Enter");
+      await pressKey(client, "Tab", "Tab");
+      await pressKey(client, "Enter", "Enter");
+      assert.deepEqual(
+        await evaluate(client, `(() => ({
+          expanded: document.querySelector('.menu-toggle').getAttribute('aria-expanded'),
+          visuallyOpen: document.querySelector('.primary-navigation').classList.contains('is-open'),
+        }))()`),
+        { expanded: "false", visuallyOpen: false },
+      );
+    } else {
+      assert.equal(viewportAudit.navigationVisible, true, `Desktop navigation is hidden at ${viewport.width}px`);
     }
 
-    if (viewport.width === 390) {
-      const mobileScreenshot = await client.send("Page.captureScreenshot", {
-        format: "png",
-        captureBeyondViewport: false,
-      });
-      assert.ok(mobileScreenshot.data.length > 5_000);
-      await writeFile(
-        path.join(tmpdir(), "signal-check-mobile-preview.png"),
-        Buffer.from(mobileScreenshot.data, "base64"),
-      );
+    assert.ok(viewportAudit.consoleTop <= viewport.height * 1.2, `Evidence console appears too late at ${viewport.width}px`);
+
+    if (viewport.width === 320) {
+      assert.ok(viewportAudit.eyebrow.height <= viewportAudit.eyebrow.chipHeight + 2, "Hero eyebrow wraps at 320px");
+      assert.ok(viewportAudit.eyebrow.width <= viewport.width - 32, "Hero eyebrow exceeds its 320px container");
+      assert.equal(viewportAudit.resourceColumns, 1);
     }
+
+    viewportResults.push({
+      viewport: `${viewport.width}x${viewport.height}`,
+      evidenceConsoleY: Math.round(viewportAudit.consoleTop),
+      horizontalOverflow: Math.max(0, viewportAudit.scrollWidth - viewport.width),
+    });
+
+    await evaluate(client, "window.scrollTo(0, 0)");
+
+    const viewportScreenshot = await client.send("Page.captureScreenshot", {
+      format: "png",
+      captureBeyondViewport: false,
+    });
+    assert.ok(viewportScreenshot.data.length > 5_000);
+    await writeFile(
+      path.join(tmpdir(), `signal-check-${viewport.width}px.png`),
+      Buffer.from(viewportScreenshot.data, "base64"),
+    );
   }
+
+  const inPageErrors = await evaluate(client, "window.__signalCheckUnhandledErrors");
+  assert.deepEqual(inPageErrors, []);
+  assert.deepEqual(browserErrors, []);
+  assert.deepEqual(localResourceFailures, []);
+  return viewportResults;
 }
 
 const chromiumPath = await findChromium();
@@ -469,9 +749,10 @@ try {
   const browserDebuggerUrl = await waitForDebuggerUrl(chromiumProcess);
   const pageDebuggerUrl = await getPageDebuggerUrl(browserDebuggerUrl);
   client = await createCdpClient(pageDebuggerUrl);
-  await runBrowserChecks(client, pageUrl);
-  process.stdout.write("Browser smoke checks passed: desktop, tablet, mobile, persistence, results, retry, and print.\n");
-  process.stdout.write(`Preview screenshots: ${path.join(tmpdir(), "signal-check-desktop-preview.png")} and ${path.join(tmpdir(), "signal-check-mobile-preview.png")}\n`);
+  const viewportResults = await runBrowserChecks(client, pageUrl);
+  process.stdout.write("Browser smoke checks passed: five viewports, keyboard, persistence, completed reload, retry, runtime errors, and one-page PDF.\n");
+  process.stdout.write(`PDF: ${completedPdfPath}\n`);
+  process.stdout.write(`Viewport geometry: ${JSON.stringify(viewportResults)}\n`);
 } finally {
   client?.close();
   if (chromiumProcess && chromiumProcess.exitCode === null) {

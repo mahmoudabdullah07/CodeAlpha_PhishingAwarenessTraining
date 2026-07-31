@@ -204,7 +204,7 @@
   margin: 1rem 0 0;
   padding: 0.85rem;
   border-left: 3px solid var(--alert);
-  background: #fff0e9;
+  background: var(--surface-warning);
   font-size: 0.86rem;
 }
 
@@ -367,7 +367,7 @@
   padding: 1.25rem;
   border: 1px solid #d2ad79;
   border-radius: var(--radius);
-  background: #fff5e8;
+  background: var(--surface-caution);
 }
 
 .ethics-statement p {

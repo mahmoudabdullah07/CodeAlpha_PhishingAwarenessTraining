@@ -7,6 +7,7 @@ export function createEmptyProgress() {
     version: QUIZ_PROGRESS_VERSION,
     currentIndex: 0,
     answers: {},
+    completed: false,
   };
 }
 
@@ -36,6 +37,10 @@ function isValidProgress(progress, questions) {
     return false;
   }
 
+  if (progress.completed !== undefined && typeof progress.completed !== "boolean") {
+    return false;
+  }
+
   const questionsById = new Map(questions.map((question) => [question.id, question]));
   const answerEntries = Object.entries(progress.answers);
 
@@ -43,12 +48,27 @@ function isValidProgress(progress, questions) {
     return false;
   }
 
-  return answerEntries.every(([questionId, optionId]) => {
+  const answersAreValid = answerEntries.every(([questionId, optionId]) => {
     const question = questionsById.get(questionId);
     return typeof optionId === "string"
       && question !== undefined
       && question.options.some((option) => option.id === optionId);
   });
+
+  if (!answersAreValid) {
+    return false;
+  }
+
+  const precedingQuestionsAreAnswered = questions
+    .slice(0, progress.currentIndex)
+    .every((question) => Object.hasOwn(progress.answers, question.id));
+
+  if (!precedingQuestionsAreAnswered) {
+    return false;
+  }
+
+  return progress.completed !== true
+    || (progress.currentIndex === questions.length - 1 && answerEntries.length === questions.length);
 }
 
 export function loadQuizProgress(storage, questions) {
@@ -65,6 +85,7 @@ export function loadQuizProgress(storage, questions) {
           version: QUIZ_PROGRESS_VERSION,
           currentIndex: parsedProgress.currentIndex,
           answers: { ...parsedProgress.answers },
+          completed: parsedProgress.completed ?? false,
         }
       : createEmptyProgress();
   } catch {

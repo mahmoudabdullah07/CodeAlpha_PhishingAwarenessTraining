@@ -65,7 +65,7 @@
 }
 
 .heading-on-dark > p:last-child {
-  color: #a9c1c5;
+  color: var(--text-muted-dark);
 }
 
 .type-grid {
@@ -158,7 +158,7 @@
 .inspection-list p {
   max-width: 49rem;
   margin: 0;
-  color: #a9c1c5;
+  color: var(--text-muted-dark);
 }
 
 .domain-lab {
@@ -174,13 +174,13 @@
 }
 
 .domain-expected {
-  border: 1px solid #8cbab1;
-  background: #edf8f4;
+  border: 1px solid var(--border-success);
+  background: var(--surface-success);
 }
 
 .domain-warning {
-  border: 1px solid #df9d92;
-  background: #fff0e9;
+  border: 1px solid var(--border-warning);
+  background: var(--surface-warning);
 }
 
 .domain-label {
@@ -396,12 +396,12 @@
 }
 
 .scenario-card.is-correct {
-  border-color: #72aa9c;
+  border-color: var(--border-success);
   box-shadow: inset 0 4px 0 var(--success);
 }
 
 .scenario-card.is-incorrect {
-  border-color: #d39389;
+  border-color: var(--border-warning);
   box-shadow: inset 0 4px 0 var(--alert);
 }
 
@@ -450,7 +450,7 @@
 
 .scenario-actions button:hover:not(:disabled) {
   border-color: var(--sea);
-  background: #edf8f4;
+  background: var(--surface-success);
 }
 
 .scenario-actions button:disabled {
@@ -476,7 +476,7 @@
   padding: 0.9rem;
   border-left: 3px solid var(--signal);
   color: var(--text-soft);
-  background: #fff5e8;
+  background: var(--surface-caution);
   font-size: 0.88rem;
 }
 
@@ -545,8 +545,8 @@
 
 .prevention-items label:hover,
 .prevention-items label:has(input:checked) {
-  border-color: #83aea7;
-  background: #eff8f5;
+  border-color: var(--border-success);
+  background: var(--surface-success);
 }
 
 .prevention-items input {
